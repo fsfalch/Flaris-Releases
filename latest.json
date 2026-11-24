@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "channel": "flaris-internal",
+  "published": false,
+  "packageName": "br.com.falchianelabs.flaris.debug",
+  "versionCode": 7,
+  "versionName": "0.1.1",
+  "signingCertSha256": "DF:82:44:1A:D2:3E:4E:DD:B8:29:70:23:44:C1:9B:78:ED:46:B6:FE:71:8C:22:AE:CF:AC:5D:A6:79:24:20:9D",
+  "apkSha256": "",
+  "apkUrl": "",
+  "releaseNotes": "Flaris 0.1.1: mapa do Brasil e navegação de São Paulo, versão de homologação interna."
+}
