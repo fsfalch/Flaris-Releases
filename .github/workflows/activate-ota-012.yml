@@ -1,0 +1,60 @@
+name: Flaris OTA | Ativar 0.1.2 QA autorizada
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: flaris-ota-manifest
+  cancel-in-progress: false
+jobs:
+  verify-and-activate:
+    if: github.event_name == 'workflow_dispatch' || github.event.release.tag_name == 'v0.1.2-qa'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      TAG: v0.1.2-qa
+      ASSET: Flaris-0.1.2-code8.apk
+      EXPECTED_SHA: c4fbdbca59bec312b18be492637cf5d05e80d6c812b20bc952effc602f29a6e4
+      EXPECTED_CERT: df82441ad23e4eddb829702344c19b78ed46b6fe718c22aecfac5da67924209d
+      PACKAGE: br.com.falchianelabs.flaris.debug
+      APK_URL: https://github.com/fsfalch/Flaris-Releases/releases/download/v0.1.2-qa/Flaris-0.1.2-code8.apk
+    steps:
+      - name: Confirmar release pública de homologação
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 3 "https://api.github.com/repos/fsfalch/Flaris-Releases/releases/tags/$TAG" > release.json
+          jq -e --arg url "$APK_URL" --arg asset "$ASSET" '.draft == false and .prerelease == true and ([.assets[] | select(.name == $asset and .browser_download_url == $url)] | length == 1)' release.json
+      - name: Baixar APK público sem credenciais e verificar integridade
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' --max-time 180 "$APK_URL" -o flaris.apk
+          test "$(stat -c%s flaris.apk)" = 9608571
+          echo "$EXPECTED_SHA  flaris.apk" | sha256sum --check
+      - name: Validar versão, pacote e certificado Android
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          "$bt/aapt" dump badging flaris.apk | grep -F "package: name='$PACKAGE' versionCode='8' versionName='0.1.2'"
+          "$bt/apksigner" verify --print-certs flaris.apk > cert.txt
+          test "$(grep -c 'certificate SHA-256 digest:' cert.txt)" = 1
+          test "$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' cert.txt)" = "$EXPECTED_CERT"
+      - name: Ativar somente depois das verificações
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/fsfalch/Flaris-Releases/contents/latest.json?ref=main > current.json
+          jq -r '.content' current.json | base64 -d > old.json
+          jq -e '.schemaVersion == 1 and .channel == "flaris-internal" and .packageName == "br.com.falchianelabs.flaris.debug" and (.versionCode | type == "number") and .versionCode <= 8' old.json
+          if jq -e '.published == true and .versionCode == 8' old.json >/dev/null; then
+            jq -e --arg hash "$EXPECTED_SHA" --arg url "$APK_URL" '.apkSha256 == $hash and .apkUrl == $url' old.json
+            echo "Manifesto já ativo com o APK exato."; exit 0
+          fi
+          jq -n --arg package "$PACKAGE" --arg hash "$EXPECTED_SHA" --arg url "$APK_URL" --arg signer "$EXPECTED_CERT" '{schemaVersion:1,channel:"flaris-internal",published:true,packageName:$package,versionCode:8,versionName:"0.1.2",signingCertSha256:$signer,apkSha256:$hash,apkUrl:$url,releaseNotes:"Versão de homologação: mapa interativo, busca e câmera animada, fichas de cidades, coleção e planejamento de roteiros offline. Confirme a atualização no Android."}' > latest.json
+          jq -n --arg sha "$(jq -r .sha current.json)" --arg content "$(base64 -w0 latest.json)" '{message:"ota: ativar Flaris 0.1.2 QA autorizada e verificada",branch:"main",sha:$sha,content:$content}' | gh api --method PUT repos/fsfalch/Flaris-Releases/contents/latest.json --input - > /dev/null
+          gh api repos/fsfalch/Flaris-Releases/contents/latest.json?ref=main --jq '.content' | base64 -d > published.json
+          cmp latest.json published.json
+          echo "OTA code 8 ativada. Homologação física continua pendente." >> "$GITHUB_STEP_SUMMARY"
