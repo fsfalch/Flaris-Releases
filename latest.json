@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "channel": "flaris-internal",
-  "published": false,
+  "published": true,
   "packageName": "br.com.falchianelabs.flaris.debug",
-  "versionCode": 7,
-  "versionName": "0.1.1",
-  "signingCertSha256": "DF:82:44:1A:D2:3E:4E:DD:B8:29:70:23:44:C1:9B:78:ED:46:B6:FE:71:8C:22:AE:CF:AC:5D:A6:79:24:20:9D",
-  "apkSha256": "",
-  "apkUrl": "",
-  "releaseNotes": "Flaris 0.1.1: mapa do Brasil e navegação de São Paulo, versão de homologação interna."
+  "versionCode": 8,
+  "versionName": "0.1.2",
+  "signingCertSha256": "df82441ad23e4eddb829702344c19b78ed46b6fe718c22aecfac5da67924209d",
+  "apkSha256": "c4fbdbca59bec312b18be492637cf5d05e80d6c812b20bc952effc602f29a6e4",
+  "apkUrl": "https://github.com/fsfalch/Flaris-Releases/releases/download/v0.1.2-qa/Flaris-0.1.2-code8.apk",
+  "releaseNotes": "Versão de homologação: mapa interativo, busca e câmera animada, fichas de cidades, coleção e planejamento de roteiros offline. Confirme a atualização no Android."
 }
